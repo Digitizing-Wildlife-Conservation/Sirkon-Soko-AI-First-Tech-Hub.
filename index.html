@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Sirkon Hub — Record to MP4</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Arial Black',sans-serif}
+
+/* ── RECORD HINT ── */
+.hint{position:fixed;top:10px;right:12px;background:rgba(255,0,0,.8);color:#fff;font-size:11px;padding:5px 10px;border-radius:4px;z-index:999;font-family:Arial,sans-serif;pointer-events:none}
+
+/* ── STAGE ── */
+#stage{width:100vw;height:100vh;position:relative;overflow:hidden}
+
+/* ── SLIDES ── */
+.slide{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .05s}
+.slide.active{opacity:1;pointer-events:all}
+
+/* ── KEN BURNS BG ── */
+.kb-bg{position:absolute;inset:-10%;background-size:cover;background-position:center;animation:none}
+@keyframes kb1{0%{transform:scale(1) translate(0,0)}100%{transform:scale(1.18) translate(-3%,-2%)}}
+@keyframes kb2{0%{transform:scale(1.1) translate(2%,1%)}100%{transform:scale(1) translate(-2%,2%)}}
+@keyframes kb3{0%{transform:scale(1) translate(-2%,2%)}100%{transform:scale(1.15) translate(3%,-1%)}}
+@keyframes kb4{0%{transform:scale(1.12) translate(1%,-2%)}100%{transform:scale(1) translate(-1%,2%)}}
+
+/* gradient overlays */
+.overlay{position:absolute;inset:0}
+.ov-dark{background:linear-gradient(135deg,rgba(0,0,0,.85) 0%,rgba(0,20,10,.7) 100%)}
+.ov-green{background:linear-gradient(135deg,rgba(0,0,0,.8) 0%,rgba(0,60,30,.6) 100%)}
+.ov-blue{background:linear-gradient(135deg,rgba(0,10,40,.85) 0%,rgba(0,0,0,.75) 100%)}
+.ov-gold{background:linear-gradient(135deg,rgba(20,10,0,.85) 0%,rgba(0,0,0,.8) 100%)}
+
+/* ── PARTICLE GRID ── */
+canvas#particles{position:absolute;inset:0;opacity:.35}
+
+/* ── CONTENT ── */
+.content{position:relative;z-index:10;text-align:center;padding:40px;max-width:900px;width:100%}
+
+/* ── RACING LETTERS ── */
+.race-line{overflow:hidden;display:block}
+.race-word{display:inline-block;transform:translateX(-110vw);opacity:0}
+
+/* ── SLIDE 1 — LOGO ── */
+#s1 .kb-bg{background:linear-gradient(135deg,#001a10 0%,#000 50%,#001030 100%)}
+.logo-ring{width:120px;height:120px;border-radius:50%;border:3px solid #00ff88;display:flex;align-items:center;justify-content:center;margin:0 auto 24px;position:relative;box-shadow:0 0 40px rgba(0,255,136,.3)}
+.logo-ring::before{content:'';position:absolute;inset:-8px;border-radius:50%;border:1px solid rgba(0,255,136,.2);animation:spin 8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.logo-icon{font-size:48px;line-height:1}
+.s1-brand{font-size:clamp(13px,2vw,18px);color:#00ff88;letter-spacing:6px;text-transform:uppercase;margin-bottom:8px}
+.s1-sub{font-size:clamp(10px,1.4vw,13px);color:rgba(255,255,255,.5);letter-spacing:3px}
+
+/* ── SLIDE 2 — HEADLINE ── */
+#s2 .kb-bg{background:radial-gradient(ellipse at 30% 50%,#003020 0%,#000 70%)}
+.headline{font-size:clamp(28px,7vw,80px);font-weight:900;line-height:1.05;color:#fff;text-transform:uppercase;letter-spacing:-1px}
+.headline .hi{color:#00ff88;text-shadow:0 0 30px rgba(0,255,136,.5)}
+.tagline-line{font-size:clamp(12px,2.2vw,22px);color:rgba(255,255,255,.7);letter-spacing:4px;margin-top:20px;text-transform:uppercase}
+
+/* ── SLIDE 3 — CALLING ── */
+#s3 .kb-bg{background:radial-gradient(ellipse at 70% 40%,#001535 0%,#000 70%)}
+.call-label{font-size:clamp(11px,1.8vw,16px);color:#00d4ff;letter-spacing:5px;text-transform:uppercase;margin-bottom:28px}
+.professions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 10px;max-width:780px;margin:0 auto}
+.prof{background:rgba(255,255,255,.06);border:1px solid rgba(0,212,255,.25);border-radius:4px;padding:6px 14px;font-size:clamp(9px,1.4vw,13px);color:rgba(255,255,255,.85);letter-spacing:1px;transform:translateY(60px);opacity:0;text-transform:uppercase;font-weight:700;white-space:nowrap}
+
+/* ── SLIDE 4 — SIRKON HUB ── */
+#s4 .kb-bg{background:radial-gradient(ellipse at 50% 60%,#1a0a00 0%,#000 70%)}
+.hub-pre{font-size:clamp(11px,1.8vw,16px);color:#ffa500;letter-spacing:6px;text-transform:uppercase;margin-bottom:16px}
+.hub-name{font-size:clamp(40px,10vw,110px);font-weight:900;color:#fff;text-transform:uppercase;line-height:.95;letter-spacing:-3px}
+.hub-name span{color:#ffa500;text-shadow:0 0 40px rgba(255,165,0,.4)}
+.hub-desc{font-size:clamp(12px,2vw,18px);color:rgba(255,255,255,.6);letter-spacing:3px;margin-top:24px;text-transform:uppercase}
+
+/* ── SLIDE 5 — CTA ── */
+#s5 .kb-bg{background:linear-gradient(160deg,#001a10 0%,#000 40%,#001535 100%)}
+.cta-top{font-size:clamp(11px,1.8vw,15px);color:#00ff88;letter-spacing:5px;text-transform:uppercase;margin-bottom:20px}
+.cta-main{font-size:clamp(22px,5.5vw,60px);font-weight:900;color:#fff;text-transform:uppercase;line-height:1.1;margin-bottom:28px}
+.cta-main .hi{color:#00ff88}
+.cta-box{border:2px solid #00ff88;border-radius:6px;padding:20px 40px;display:inline-block;margin-bottom:28px}
+.cta-ask{font-size:clamp(11px,1.6vw,15px);color:rgba(255,255,255,.7);line-height:2;letter-spacing:1px}
+.cta-ask strong{color:#fff;display:block}
+.pulse-btn{display:inline-block;margin-top:24px;background:#00ff88;color:#000;font-weight:900;font-size:clamp(11px,1.8vw,16px);padding:14px 40px;border-radius:4px;letter-spacing:3px;text-transform:uppercase;animation:pulse-btn 1.5s ease-in-out infinite}
+@keyframes pulse-btn{0%,100%{box-shadow:0 0 0 0 rgba(0,255,136,.5)}50%{box-shadow:0 0 0 16px rgba(0,255,136,0)}}
+
+/* ── SLIDE 6 — OUTRO ── */
+#s6 .kb-bg{background:#000}
+.outro-logo{font-size:clamp(16px,3vw,28px);color:#00ff88;letter-spacing:4px;text-transform:uppercase;font-weight:900;margin-bottom:10px}
+.outro-sub{font-size:clamp(10px,1.4vw,13px);color:rgba(255,255,255,.4);letter-spacing:3px;margin-bottom:32px}
+.outro-line{width:60px;height:2px;background:#00ff88;margin:0 auto 32px}
+.outro-hash{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+.hash{font-size:clamp(10px,1.4vw,13px);color:rgba(0,255,136,.6);letter-spacing:2px}
+
+/* ── PROGRESS BAR ── */
+#progress{position:fixed;bottom:0;left:0;height:3px;background:#00ff88;width:0%;transition:width .1s linear;z-index:999}
+
+/* ── SCANLINE ── */
+.scanline{position:fixed;inset:0;pointer-events:none;z-index:998;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.03) 2px,rgba(0,0,0,.03) 4px)}
+
+/* ── GLITCH ── */
+@keyframes glitch{0%,95%,100%{clip-path:none;transform:none}96%{clip-path:inset(20% 0 60% 0);transform:translate(-4px,0)}97%{clip-path:inset(50% 0 20% 0);transform:translate(4px,0)}98%{clip-path:inset(10% 0 80% 0);transform:translate(-2px,0)}99%{clip-path:none;transform:none}}
+.glitch{animation:glitch 4s infinite}
+
+/* ── COUNTER ── */
+.slide-counter{position:fixed;bottom:16px;right:16px;font-size:11px;color:rgba(255,255,255,.25);letter-spacing:2px;z-index:999;font-family:monospace}
+</style>
+</head>
+<body>
+
+<div class="hint">⏺ SCREEN RECORD → SAVE AS MP4</div>
+<div class="scanline"></div>
+<canvas id="particles"></canvas>
+<div id="progress"></div>
+<div class="slide-counter" id="counter">01 / 06</div>
+
+<div id="stage">
+
+  <!-- SLIDE 1 — BRAND INTRO -->
+  <div class="slide active" id="s1" data-dur="3000">
+    <div class="kb-bg"></div>
+    <div class="overlay ov-dark"></div>
+    <div class="content">
+      <div class="logo-ring"><div class="logo-icon">☁️</div></div>
+      <div class="race-line"><span class="race-word s1-brand" id="w-brand">Tech Space Cloud</span></div>
+      <div class="race-line"><span class="race-word s1-sub" id="w-sub">Enterprise SaaS LLC.</span></div>
+    </div>
+  </div>
+
+  <!-- SLIDE 2 — HEADLINE -->
+  <div class="slide" id="s2" data-dur="3500">
+    <div class="kb-bg" style="animation:kb1 3.5s ease-out forwards"></div>
+    <div class="overlay ov-green"></div>
+    <div class="content">
+      <div class="race-line">
+        <span class="race-word headline glitch" id="w-h1">OLOOSIRKON</span>
+      </div>
+      <div class="race-line">
+        <span class="race-word headline" id="w-h2">SOKO <span class="hi">SIRKON</span></span>
+      </div>
+      <div class="race-line">
+        <span class="race-word tagline-line" id="w-h3">Community · We Rise Together</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 3 — WHO WE NEED -->
+  <div class="slide" id="s3" data-dur="4500">
+    <div class="kb-bg" style="animation:kb2 4.5s ease-out forwards"></div>
+    <div class="overlay ov-blue"></div>
+    <div class="content">
+      <div class="race-line">
+        <span class="race-word call-label" id="w-call">📣 Calling All Tech Professionals</span>
+      </div>
+      <div class="professions" id="profs">
+        <div class="prof">IT &amp; ICT</div>
+        <div class="prof">Software Engineers</div>
+        <div class="prof">Programmers</div>
+        <div class="prof">Systems Analysts</div>
+        <div class="prof">Systems Engineers</div>
+        <div class="prof">Sysadmins</div>
+        <div class="prof">Network Managers</div>
+        <div class="prof">Cybersecurity</div>
+        <div class="prof">Virtual Assistants</div>
+        <div class="prof">Content Creators</div>
+        <div class="prof">Social Media Mgrs</div>
+        <div class="prof">Graphic Designers</div>
+        <div class="prof">Bloggers</div>
+        <div class="prof">Engineers</div>
+        <div class="prof">Retired Engineers</div>
+        <div class="prof">Aspiring Students</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 4 — SIRKON HUB -->
+  <div class="slide" id="s4" data-dur="4000">
+    <div class="kb-bg" style="animation:kb3 4s ease-out forwards"></div>
+    <div class="overlay ov-gold"></div>
+    <div class="content">
+      <div class="race-line"><span class="race-word hub-pre" id="w-pre">Introducing</span></div>
+      <div class="race-line">
+        <span class="race-word hub-name" id="w-hub">SIRKON <span>HUB</span></span>
+      </div>
+      <div class="race-line">
+        <span class="race-word hub-desc" id="w-hdesc">Our Own Community Technology Park</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 5 — CTA -->
+  <div class="slide" id="s5" data-dur="5000">
+    <div class="kb-bg" style="animation:kb4 5s ease-out forwards"></div>
+    <div class="overlay ov-green"></div>
+    <div class="content">
+      <div class="race-line"><span class="race-word cta-top" id="w-ct">Modeled After iHub Nairobi</span></div>
+      <div class="race-line">
+        <span class="race-word cta-main" id="w-cm">Built by <span class="hi">US</span><br/>For <span class="hi">SIRKON</span></span>
+      </div>
+      <div class="cta-box" id="cta-box" style="opacity:0;transform:scale(.9)">
+        <div class="cta-ask">
+          <strong>Reply with your Name &amp; Skill</strong>
+          IT · Tech · Design · Content · Engineering · Student
+        </div>
+      </div>
+      <div id="pulse-wrap" style="opacity:0">
+        <div class="pulse-btn">JOIN THE FOUNDING CIRCLE</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 6 — OUTRO -->
+  <div class="slide" id="s6" data-dur="3000">
+    <div class="kb-bg" style="background:#000"></div>
+    <div class="content">
+      <div class="race-line"><span class="race-word outro-logo" id="w-ol">Sirkon Hub</span></div>
+      <div class="outro-line"></div>
+      <div class="race-line"><span class="race-word outro-sub" id="w-os">Technology Park · Oloosirkon · Kenya 🇰🇪</span></div>
+      <div class="outro-hash" id="ohash" style="opacity:0">
+        <span class="hash">#SirkonHub</span>
+        <span class="hash">#OloosirkonRises</span>
+        <span class="hash">#TechSpaceCloud</span>
+        <span class="hash">#SokoSirkon</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ── PARTICLES ── */
+(function(){
+  const c=document.getElementById('particles');
+  const ctx=c.getContext('2d');
+  let W,H,pts=[];
+  function resize(){W=c.width=window.innerWidth;H=c.height=window.innerHeight}
+  resize();
+  window.addEventListener('resize',resize);
+  for(let i=0;i<80;i++)pts.push({x:Math.random()*2000,y:Math.random()*1200,vx:(Math.random()-.5)*.3,vy:(Math.random()-.5)*.3,r:Math.random()*1.5+.5,a:Math.random()});
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    pts.forEach(p=>{
+      p.x+=p.vx;p.y+=p.vy;
+      if(p.x<0||p.x>W)p.vx*=-1;
+      if(p.y<0||p.y>H)p.vy*=-1;
+      ctx.beginPath();
+      ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle=`rgba(0,255,136,${p.a*.4})`;
+      ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+/* ── EASING ── */
+function easeOut(t){return 1-Math.pow(1-t,3)}
+function easeOutBack(t){const c1=1.70158,c3=c1+1;return 1+c3*Math.pow(t-1,3)+c1*Math.pow(t-1,2)}
+
+/* ── RACE ANIMATION ── */
+function raceIn(el,delay,fromRight){
+  if(!el)return;
+  el.style.opacity=0;
+  el.style.transform=`translateX(${fromRight?'110vw':'-110vw'})`;
+  setTimeout(()=>{
+    const dur=600;
+    const start=performance.now();
+    function step(now){
+      const t=Math.min((now-start)/dur,1);
+      const e=easeOutBack(t);
+      el.style.opacity=t;
+      el.style.transform=`translateX(${(1-e)*(fromRight?110:-110)}vw)`;
+      if(t<1)requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  },delay);
+}
+
+function raceOut(el,delay,toRight){
+  if(!el)return;
+  setTimeout(()=>{
+    const dur=400;
+    const start=performance.now();
+    function step(now){
+      const t=Math.min((now-start)/dur,1);
+      el.style.opacity=1-t;
+      el.style.transform=`translateX(${t*(toRight?110:-110)}vw)`;
+      if(t<1)requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  },delay);
+}
+
+function fadeIn(el,delay,scale){
+  if(!el)return;
+  setTimeout(()=>{
+    const dur=500,start=performance.now();
+    function step(now){
+      const t=Math.min((now-start)/dur,1);
+      const e=easeOut(t);
+      el.style.opacity=e;
+      if(scale)el.style.transform=`scale(${.9+.1*e})`;
+      if(t<1)requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  },delay);
+}
+
+/* ── PROFESSION STAGGER ── */
+function animateProfs(){
+  const profs=document.querySelectorAll('.prof');
+  profs.forEach((p,i)=>{
+    p.style.opacity=0;
+    p.style.transform='translateY(60px)';
+    setTimeout(()=>{
+      const dur=400,start=performance.now();
+      function step(now){
+        const t=Math.min((now-start)/dur,1);
+        const e=easeOut(t);
+        p.style.opacity=e;
+        p.style.transform=`translateY(${60*(1-e)}px)`;
+        if(t<1)requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    },300+i*80);
+  });
+}
+
+/* ── PROGRESS BAR ── */
+const bar=document.getElementById('progress');
+let totalDur=0;
+const slides=document.querySelectorAll('.slide');
+slides.forEach(s=>totalDur+=parseInt(s.dataset.dur));
+
+/* ── SLIDE SEQUENCE ── */
+const counter=document.getElementById('counter');
+let current=0;
+let elapsed=0;
+let barStart=performance.now();
+
+function runSlide(idx){
+  if(idx>=slides.length)return;
+
+  slides.forEach(s=>{s.classList.remove('active');s.style.opacity=0});
+  const slide=slides[idx];
+  slide.classList.add('active');
+
+  // fade in slide
+  const sfStart=performance.now();
+  function fadeSlide(now){
+    const t=Math.min((now-sfStart)/300,1);
+    slide.style.opacity=easeOut(t);
+    if(t<1)requestAnimationFrame(fadeSlide);
+  }
+  requestAnimationFrame(fadeSlide);
+
+  counter.textContent=`0${idx+1} / 0${slides.length}`;
+
+  /* ── PER-SLIDE ANIMATIONS ── */
+  if(idx===0){
+    raceIn(document.getElementById('w-brand'),200,false);
+    raceIn(document.getElementById('w-sub'),500,true);
+  }
+  if(idx===1){
+    raceIn(document.getElementById('w-h1'),100,false);
+    raceIn(document.getElementById('w-h2'),350,true);
+    raceIn(document.getElementById('w-h3'),650,false);
+  }
+  if(idx===2){
+    raceIn(document.getElementById('w-call'),100,false);
+    animateProfs();
+  }
+  if(idx===3){
+    raceIn(document.getElementById('w-pre'),150,false);
+    raceIn(document.getElementById('w-hub'),350,true);
+    raceIn(document.getElementById('w-hdesc'),700,false);
+  }
+  if(idx===4){
+    raceIn(document.getElementById('w-ct'),100,false);
+    raceIn(document.getElementById('w-cm'),350,true);
+    fadeIn(document.getElementById('cta-box'),1200,true);
+    fadeIn(document.getElementById('pulse-wrap'),2000,false);
+  }
+  if(idx===5){
+    raceIn(document.getElementById('w-ol'),200,false);
+    raceIn(document.getElementById('w-os'),500,true);
+    fadeIn(document.getElementById('ohash'),1200,false);
+  }
+
+  const dur=parseInt(slide.dataset.dur);
+  setTimeout(()=>{
+    elapsed+=dur;
+    current++;
+    if(current<slides.length)runSlide(current);
+  },dur);
+}
+
+/* ── PROGRESS TICK ── */
+function tickBar(now){
+  const passed=elapsed+(now-barStart);
+  bar.style.width=(Math.min(passed/totalDur,1)*100)+'%';
+  if(current<slides.length)requestAnimationFrame(tickBar);
+  else bar.style.width='100%';
+}
+
+/* ── START ── */
+window.addEventListener('load',()=>{
+  barStart=performance.now();
+  requestAnimationFrame(tickBar);
+  runSlide(0);
+});
+</script>
+</body>
+</html>
